@@ -1,0 +1,28 @@
+# Bağımlılıklar
+node_modules/
+
+# Derleme çıktıları
+dist/
+build/
+*.tsbuildinfo
+
+# Ortam değişkenleri (Şifre ve hassas bilgiler)
+.env
+.env.local
+.env.*.local
+
+# Editör ve IDE ayarları
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Loglar ve işletim sistemi dosyaları
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
