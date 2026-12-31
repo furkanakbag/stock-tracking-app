@@ -156,73 +156,32 @@
     </v-window>
 
     <!-- Ürün Ekle / Düzenle Dialog -->
-    <v-dialog v-model="urunDialog" max-width="520">
-      <v-card>
-        <v-card-title>{{ duzenlenenId ? 'Ürünü Düzenle' : 'Yeni Ürün Tanımla' }}</v-card-title>
-        <v-card-text>
-          <v-alert v-if="modalHata" type="error" variant="tonal" class="mb-3">
-            {{ modalHata }}
-          </v-alert>
-
-          <v-form @submit.prevent="urunKaydet">
-            <v-text-field
-              v-model="urunForm.sku"
-              label="SKU Kodu (Benzersiz) *"
-              placeholder="Örn: ELK-001"
-              variant="outlined"
-              density="compact"
-              class="mb-3"
-              required
-            />
-            <v-text-field
-              v-model="urunForm.ad"
-              label="Ürün Adı *"
-              variant="outlined"
-              density="compact"
-              class="mb-3"
-              required
-            />
-            <v-select
-              v-model="urunForm.kategori_id"
-              :items="kategoriler"
-              item-title="ad"
-              item-value="id"
-              label="Kategori *"
-              variant="outlined"
-              density="compact"
-              class="mb-3"
-              required
-            />
-            <v-text-field
-              v-model.number="urunForm.kritik_esik"
-              label="Kritik Stok Eşiği *"
-              type="number"
-              min="0"
-              variant="outlined"
-              density="compact"
-              required
-            />
-          </v-form>
-        </v-card-text>
-        <v-card-actions class="justify-end pa-4">
-          <v-btn variant="text" @click="urunDialog = false">İptal</v-btn>
-          <v-btn color="primary" :loading="kaydediliyor" @click="urunKaydet">
-            Kaydet
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <UrunFormDialog
+      v-model="urunDialog"
+      :urun="duzenlenenUrun"
+      :kategoriler="kategoriler"
+      :hata="modalHata"
+      :kaydediliyor="kaydediliyor"
+      @kaydet="urunKaydet"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
-import { api, getErrorMessage, type Kategori, type Urun } from '../services/api';
+import UrunFormDialog from '../components/UrunFormDialog.vue';
+import { useAsyncAction } from '../composables/useAsyncAction';
+import * as kategoriService from '../services/kategoriService';
+import * as urunService from '../services/urunService';
+import { type Kategori, type Urun, type UrunPayload } from '../types';
 
 const aktifSekme = ref('urunler');
 const kategoriler = ref<Kategori[]>([]);
 const urunler = ref<Urun[]>([]);
-const kaydediliyor = ref(false);
+
+// Kategori ekleme ve ürün kaydetme ortak "kaydediliyor" durumunu paylaşır
+const { yukleniyor: kaydediliyor, hata: modalHata, calistir: kaydet } = useAsyncAction();
+const { calistir: satirIslemi } = useAsyncAction();
 
 const bildirim = reactive<{ tip: 'success' | 'error' | 'warning'; mesaj: string }>({
   tip: 'success',
@@ -235,15 +194,7 @@ const kategoriForm = reactive({
 });
 
 const urunDialog = ref(false);
-const duzenlenenId = ref<number | null>(null);
-const modalHata = ref('');
-
-const urunForm = reactive({
-  sku: '',
-  ad: '',
-  kategori_id: null as number | null,
-  kritik_esik: 5,
-});
+const duzenlenenUrun = ref<Urun | null>(null);
 
 const urunHeaders = [
   { title: 'SKU', key: 'sku' },
@@ -266,20 +217,23 @@ function bildirimGoster(tip: 'success' | 'error' | 'warning', mesaj: string) {
   bildirim.mesaj = mesaj;
 }
 
+function hataBildir(mesaj: string) {
+  bildirimGoster('error', mesaj);
+}
+
 async function verileriYukle() {
-  const [katRes, urunRes] = await Promise.all([
-    api.get<Kategori[]>('/kategoriler'),
-    api.get<Urun[]>('/urunler'),
+  const [katListesi, urunListesi] = await Promise.all([
+    kategoriService.kategorileriGetir(),
+    urunService.urunleriGetir(),
   ]);
-  kategoriler.value = katRes.data;
-  urunler.value = urunRes.data;
+  kategoriler.value = katListesi;
+  urunler.value = urunListesi;
 }
 
 async function kategoriEkle() {
   if (!kategoriForm.ad.trim()) return;
-  kaydediliyor.value = true;
-  try {
-    await api.post('/kategoriler', {
+  await kaydet(async () => {
+    await kategoriService.kategoriEkle({
       ad: kategoriForm.ad,
       aciklama: kategoriForm.aciklama,
     });
@@ -287,81 +241,58 @@ async function kategoriEkle() {
     kategoriForm.aciklama = '';
     await verileriYukle();
     bildirimGoster('success', 'Kategori başarıyla eklendi.');
-  } catch (err) {
-    bildirimGoster('error', getErrorMessage(err));
-  } finally {
-    kaydediliyor.value = false;
-  }
+  }, hataBildir);
 }
 
 async function kategoriSil(kategori: Kategori) {
-  try {
-    await api.delete(`/kategoriler/${kategori.id}`);
+  await satirIslemi(async () => {
+    await kategoriService.kategoriSil(kategori.id);
     await verileriYukle();
     bildirimGoster('success', `"${kategori.ad}" kategorisi silindi.`);
-  } catch (err) {
-    bildirimGoster('error', getErrorMessage(err));
-  }
+  }, hataBildir);
 }
 
 function yeniUrunModalAc() {
-  duzenlenenId.value = null;
+  duzenlenenUrun.value = null;
   modalHata.value = '';
-  urunForm.sku = '';
-  urunForm.ad = '';
-  urunForm.kategori_id = kategoriler.value[0]?.id ?? null;
-  urunForm.kritik_esik = 5;
   urunDialog.value = true;
 }
 
 function urunDuzenleAc(urun: Urun) {
-  duzenlenenId.value = urun.id;
+  duzenlenenUrun.value = urun;
   modalHata.value = '';
-  urunForm.sku = urun.sku;
-  urunForm.ad = urun.ad;
-  urunForm.kategori_id = urun.kategori_id;
-  urunForm.kritik_esik = urun.kritik_esik;
   urunDialog.value = true;
 }
 
-async function urunKaydet() {
-  modalHata.value = '';
-  kaydediliyor.value = true;
-  try {
-    if (duzenlenenId.value) {
-      await api.put(`/urunler/${duzenlenenId.value}`, urunForm);
+async function urunKaydet(payload: UrunPayload) {
+  // Hata mesajı dialog içinde (modalHata) gösterilir
+  await kaydet(async () => {
+    if (duzenlenenUrun.value) {
+      await urunService.urunGuncelle(duzenlenenUrun.value.id, payload);
       bildirimGoster('success', 'Ürün güncellendi.');
     } else {
-      await api.post('/urunler', urunForm);
+      await urunService.urunEkle(payload);
       bildirimGoster('success', 'Yeni ürün eklendi.');
     }
     urunDialog.value = false;
     await verileriYukle();
-  } catch (err) {
-    modalHata.value = getErrorMessage(err);
-  } finally {
-    kaydediliyor.value = false;
-  }
+  });
 }
 
 async function urunDurumDegistir(urun: Urun) {
-  try {
-    const res = await api.patch(`/urunler/${urun.id}/durum`, { aktif: !urun.aktif });
+  await satirIslemi(async () => {
+    const sonuc = await urunService.urunDurumGuncelle(urun.id, !urun.aktif);
     await verileriYukle();
-    bildirimGoster('success', res.data.message);
-  } catch (err) {
-    bildirimGoster('error', getErrorMessage(err));
-  }
+    bildirimGoster('success', sonuc.message);
+  }, hataBildir);
 }
 
 async function urunSil(urun: Urun) {
-  try {
-    await api.delete(`/urunler/${urun.id}`);
+  await satirIslemi(async () => {
+    await urunService.urunSil(urun.id);
     await verileriYukle();
     bildirimGoster('success', `"${urun.ad}" kalıcı olarak silindi.`);
-  } catch (err) {
-    bildirimGoster('error', getErrorMessage(err));
-  }
+  }, hataBildir);
 }
 
 onMounted(verileriYukle);

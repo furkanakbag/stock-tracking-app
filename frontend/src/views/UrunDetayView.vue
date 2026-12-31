@@ -93,16 +93,10 @@
           no-data-text="Bu ürün için henüz giriş veya çıkış hareketi yapılmamış."
         >
           <template #item.created_at="{ item }">
-            {{ new Date(item.created_at).toLocaleString('tr-TR') }}
+            {{ tarihFormatla(item.created_at) }}
           </template>
           <template #item.hareket_tipi="{ item }">
-            <v-chip
-              :color="item.hareket_tipi === 'GIRIS' ? 'success' : 'error'"
-              size="small"
-              variant="flat"
-            >
-              {{ item.hareket_tipi }}
-            </v-chip>
+            <HareketTipiChip :tip="item.hareket_tipi" />
           </template>
           <template #item.miktar="{ item }">
             <span
@@ -121,12 +115,15 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { api, getErrorMessage, type UrunDetayResponse } from '../services/api';
+import HareketTipiChip from '../components/HareketTipiChip.vue';
+import { useAsyncAction } from '../composables/useAsyncAction';
+import * as urunService from '../services/urunService';
+import { type UrunDetayResponse } from '../types';
+import { tarihFormatla } from '../utils/format';
 
 const route = useRoute();
+const { yukleniyor, hata, calistir } = useAsyncAction();
 const detay = ref<UrunDetayResponse | null>(null);
-const yukleniyor = ref(false);
-const hata = ref('');
 
 const headers = [
   { title: 'Tarih / Saat', key: 'created_at' },
@@ -136,16 +133,9 @@ const headers = [
 ];
 
 async function detayGetir() {
-  yukleniyor.value = true;
-  hata.value = '';
-  try {
-    const res = await api.get<UrunDetayResponse>(`/urunler/${route.params.id}`);
-    detay.value = res.data;
-  } catch (err) {
-    hata.value = getErrorMessage(err);
-  } finally {
-    yukleniyor.value = false;
-  }
+  await calistir(async () => {
+    detay.value = await urunService.urunDetayGetir(route.params.id ?? '');
+  });
 }
 
 onMounted(detayGetir);

@@ -13,41 +13,7 @@
     </div>
 
     <!-- Özet Kartları -->
-    <v-row class="mb-4">
-      <v-col cols="12" sm="4">
-        <v-card variant="elevated">
-          <v-card-text class="d-flex align-center justify-space-between">
-            <div>
-              <div class="text-caption text-medium-emphasis">Listelenen Ürün</div>
-              <div class="text-h4 font-weight-bold">{{ satirlar.length }}</div>
-            </div>
-            <v-icon icon="mdi-package-variant" size="36" color="primary" />
-          </v-card-text>
-        </v-card>
-      </v-col>
-      <v-col cols="12" sm="4">
-        <v-card variant="elevated" :color="kritikSayisi > 0 ? 'red-lighten-5' : undefined">
-          <v-card-text class="d-flex align-center justify-space-between">
-            <div>
-              <div class="text-caption text-medium-emphasis">Kritik Seviyedeki Ürün</div>
-              <div class="text-h4 font-weight-bold text-error">{{ kritikSayisi }}</div>
-            </div>
-            <v-icon icon="mdi-alert-circle" size="36" color="error" />
-          </v-card-text>
-        </v-card>
-      </v-col>
-      <v-col cols="12" sm="4">
-        <v-card variant="elevated">
-          <v-card-text class="d-flex align-center justify-space-between">
-            <div>
-              <div class="text-caption text-medium-emphasis">Toplam Net Stok</div>
-              <div class="text-h4 font-weight-bold text-success">{{ toplamNetStok }}</div>
-            </div>
-            <v-icon icon="mdi-counter" size="36" color="success" />
-          </v-card-text>
-        </v-card>
-      </v-col>
-    </v-row>
+    <StokOzetKartlari :satirlar="satirlar" />
 
     <!-- Filtreler -->
     <v-card class="mb-4">
@@ -170,20 +136,23 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { api, getErrorMessage, type Kategori, type StokDurumuRow } from '../services/api';
+import StokOzetKartlari from '../components/StokOzetKartlari.vue';
+import { useAsyncAction } from '../composables/useAsyncAction';
+import * as kategoriService from '../services/kategoriService';
+import * as stokService from '../services/stokService';
+import { type Kategori, type StokDurumu, type StokDurumuFiltre, type StokDurumuRow } from '../types';
 
 const router = useRouter();
+const { yukleniyor, hata, calistir } = useAsyncAction();
 
 const satirlar = ref<StokDurumuRow[]>([]);
 const kategoriler = ref<Kategori[]>([]);
-const yukleniyor = ref(false);
-const hata = ref('');
 
 const arama = ref('');
 const seciliKategori = ref<number | null>(null);
-const seciliDurum = ref<'KRITIK' | 'NORMAL' | null>(null);
+const seciliDurum = ref<StokDurumu | null>(null);
 const pasifleriGoster = ref(false);
 
 const durumSecenekleri = [
@@ -203,14 +172,6 @@ const headers = [
   { title: 'İşlemler', key: 'islemler', sortable: false },
 ];
 
-const kritikSayisi = computed(
-  () => satirlar.value.filter((s) => s.stok_durumu === 'KRITIK').length
-);
-
-const toplamNetStok = computed(() =>
-  satirlar.value.reduce((acc, s) => acc + s.mevcut_stok, 0)
-);
-
 function satirStili({ item }: { item: StokDurumuRow }) {
   return item.stok_durumu === 'KRITIK' ? { class: 'kritik-satir' } : {};
 }
@@ -220,27 +181,19 @@ function satiraTiklandi(_event: Event, row: { item: StokDurumuRow }) {
 }
 
 async function kategorileriGetir() {
-  const res = await api.get<Kategori[]>('/kategoriler');
-  kategoriler.value = res.data;
+  kategoriler.value = await kategoriService.kategorileriGetir();
 }
 
 async function verileriGetir() {
-  yukleniyor.value = true;
-  hata.value = '';
-  try {
-    const params: Record<string, string | number> = {};
+  await calistir(async () => {
+    const params: StokDurumuFiltre = {};
     if (seciliKategori.value) params.kategori_id = seciliKategori.value;
     if (seciliDurum.value) params.durum = seciliDurum.value;
     if (arama.value?.trim()) params.arama = arama.value.trim();
     if (pasifleriGoster.value) params.sadece_aktif = 'false';
 
-    const res = await api.get<StokDurumuRow[]>('/stok-durumu', { params });
-    satirlar.value = res.data;
-  } catch (err) {
-    hata.value = getErrorMessage(err);
-  } finally {
-    yukleniyor.value = false;
-  }
+    satirlar.value = await stokService.stokDurumuGetir(params);
+  });
 }
 
 onMounted(async () => {

@@ -19,20 +19,31 @@ PostgreSQL, Express.js, TypeScript, Sequelize, Vue 3 ve Vuetify 3 kullanılarak 
 
 ```text
 stok-takip-projesi/
-├── backend/          # Express + TypeScript + Sequelize API (Port: 3000)
+├── backend/              # Express + TypeScript + Sequelize API (Port: 3000)
 │   └── src/
-│       ├── config/   # PostgreSQL bağlantısı ve VIEW oluşturma
-│       ├── middleware/
-│       ├── models/   # Kategori, Urun, StokHareketi modelleri
-│       ├── routes/   # REST API uç noktaları
+│       ├── app.ts        # Express uygulaması (middleware ve route kaydı)
+│       ├── server.ts     # Veritabanını hazırlar ve sunucuyu başlatır
+│       ├── config/       # PostgreSQL bağlantısı ve VIEW oluşturma
+│       ├── routes/       # REST API uç noktaları
+│       ├── controllers/  # İstek / yanıt yönetimi
+│       ├── services/     # İş kuralları, doğrulama ve sorgular
+│       ├── models/       # Kategori, Urun, StokHareketi modelleri
+│       ├── middleware/   # 404 ve hata yakalama
+│       ├── types/
 │       └── utils/
-└── frontend/         # Vue 3 + Vuetify 3 arayüzü (Port: 5173)
+└── frontend/             # Vue 3 + Vuetify 3 arayüzü (Port: 5173)
     └── src/
-        ├── plugins/
+        ├── views/        # Sayfalar
+        ├── components/   # Tekrar kullanılabilir arayüz parçaları
+        ├── composables/  # Ortak Vue mantığı
+        ├── services/     # Domain bazlı API çağrıları
+        ├── types/
+        ├── utils/
         ├── router/
-        ├── services/
-        └── views/
+        └── plugins/
 ```
+
+İstek akışı (backend): `routes → controllers → services → models`
 
 ## Kurulum ve Çalıştırma
 

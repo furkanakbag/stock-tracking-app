@@ -110,13 +110,7 @@
         </template>
 
         <template #item.hareket_tipi="{ item }">
-          <v-chip
-            :color="item.hareket_tipi === 'GIRIS' ? 'success' : 'error'"
-            size="small"
-            variant="flat"
-          >
-            {{ item.hareket_tipi }}
-          </v-chip>
+          <HareketTipiChip :tip="item.hareket_tipi" />
         </template>
 
         <template #item.miktar="{ item }">
@@ -135,20 +129,24 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { api, getErrorMessage, type StokHareketi, type Urun } from '../services/api';
+import HareketTipiChip from '../components/HareketTipiChip.vue';
+import { useAsyncAction } from '../composables/useAsyncAction';
+import * as hareketService from '../services/hareketService';
+import * as urunService from '../services/urunService';
+import { type HareketTipi, type StokHareketi, type Urun } from '../types';
+import { tarihFormatla } from '../utils/format';
 
 const route = useRoute();
+const { yukleniyor: kaydediliyor, hata, calistir } = useAsyncAction();
 
 const urunler = ref<Urun[]>([]);
 const hareketler = ref<StokHareketi[]>([]);
 const yukleniyor = ref(false);
-const kaydediliyor = ref(false);
-const hata = ref('');
 const basari = ref('');
 
 const form = reactive({
   urun_id: null as number | null,
-  hareket_tipi: 'GIRIS' as 'GIRIS' | 'CIKIS',
+  hareket_tipi: 'GIRIS' as HareketTipi,
   miktar: 1,
   aciklama: '',
 });
@@ -176,19 +174,15 @@ const aktifUrunSecenekleri = computed(() =>
     }))
 );
 
-function tarihFormatla(iso: string): string {
-  return new Date(iso).toLocaleString('tr-TR');
-}
-
 async function verileriYukle() {
   yukleniyor.value = true;
   try {
-    const [urunRes, hareketRes] = await Promise.all([
-      api.get<Urun[]>('/urunler'),
-      api.get<StokHareketi[]>('/hareketler'),
+    const [urunListesi, hareketListesi] = await Promise.all([
+      urunService.urunleriGetir(),
+      hareketService.hareketleriGetir(),
     ]);
-    urunler.value = urunRes.data;
-    hareketler.value = hareketRes.data;
+    urunler.value = urunListesi;
+    hareketler.value = hareketListesi;
 
     const queryUrunId = Number(route.query.urun_id);
     if (queryUrunId && aktifUrunSecenekleri.value.some((u) => u.id === queryUrunId)) {
@@ -203,15 +197,15 @@ async function hareketKaydet() {
   hata.value = '';
   basari.value = '';
 
-  if (!form.urun_id) {
+  const urunId = form.urun_id;
+  if (!urunId) {
     hata.value = 'Lütfen bir ürün seçin.';
     return;
   }
 
-  kaydediliyor.value = true;
-  try {
-    await api.post('/hareketler', {
-      urun_id: form.urun_id,
+  await calistir(async () => {
+    await hareketService.hareketEkle({
+      urun_id: urunId,
       hareket_tipi: form.hareket_tipi,
       miktar: form.miktar,
       aciklama: form.aciklama,
@@ -219,13 +213,8 @@ async function hareketKaydet() {
     basari.value = `${form.hareket_tipi} hareketi (${form.miktar} adet) başarıyla kaydedildi.`;
     form.miktar = 1;
     form.aciklama = '';
-    const hareketRes = await api.get<StokHareketi[]>('/hareketler');
-    hareketler.value = hareketRes.data;
-  } catch (err) {
-    hata.value = getErrorMessage(err);
-  } finally {
-    kaydediliyor.value = false;
-  }
+    hareketler.value = await hareketService.hareketleriGetir();
+  });
 }
 
 onMounted(verileriYukle);
