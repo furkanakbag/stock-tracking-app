@@ -10,10 +10,10 @@ async function startServer(): Promise<void> {
   try {
     await initDatabase();
     app.listen(PORT, () => {
-      console.log(`Backend sunucusu çalışıyor: http://localhost:${PORT}`);
+      console.log(`Backend server is running: http://localhost:${PORT}`);
     });
   } catch (error) {
-    console.error('Sunucu başlatılamadı:', error);
+    console.error('Failed to start server:', error);
     process.exit(1);
   }
 }

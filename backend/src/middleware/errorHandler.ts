@@ -34,7 +34,7 @@ export function errorHandler(
       });
       return;
     }
-    if (field === 'ad') {
+    if (field === 'name') {
       res.status(409).json({
         message: 'Bu kategori adı zaten mevcut. Farklı bir kategori adı giriniz.',
       });
@@ -66,6 +66,6 @@ export function errorHandler(
     return;
   }
 
-  console.error('Beklenmeyen hata:', err);
+  console.error('Unexpected error:', err);
   res.status(500).json({ message: 'Sunucu tarafında beklenmeyen bir hata oluştu.' });
 }

@@ -1,17 +1,17 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import StokDurumuView from '../views/StokDurumuView.vue';
-import UrunlerView from '../views/UrunlerView.vue';
-import HareketlerView from '../views/HareketlerView.vue';
-import UrunDetayView from '../views/UrunDetayView.vue';
+import StockStatusView from '../views/StockStatusView.vue';
+import ProductsView from '../views/ProductsView.vue';
+import MovementsView from '../views/MovementsView.vue';
+import ProductDetailView from '../views/ProductDetailView.vue';
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', redirect: '/stok-durumu' },
-    { path: '/stok-durumu', name: 'stok-durumu', component: StokDurumuView },
-    { path: '/urunler', name: 'urunler', component: UrunlerView },
-    { path: '/urunler/:id', name: 'urun-detay', component: UrunDetayView },
-    { path: '/hareketler', name: 'hareketler', component: HareketlerView },
+    { path: '/', redirect: '/stock-status' },
+    { path: '/stock-status', name: 'stock-status', component: StockStatusView },
+    { path: '/products', name: 'products', component: ProductsView },
+    { path: '/products/:id', name: 'product-detail', component: ProductDetailView },
+    { path: '/movements', name: 'movements', component: MovementsView },
   ],
 });
 

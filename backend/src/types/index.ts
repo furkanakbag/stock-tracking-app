@@ -1,53 +1,53 @@
-export type HareketTipi = 'GIRIS' | 'CIKIS';
+export type MovementType = 'IN' | 'OUT';
 
-export type StokDurumu = 'KRITIK' | 'NORMAL';
+export type StockStatus = 'CRITICAL' | 'NORMAL';
 
 // İstek gövdeleri: alanlar servis katmanında doğrulandığı için "unknown" tutulur
-export interface KategoriInput {
-  ad?: unknown;
-  aciklama?: string;
+export interface CategoryInput {
+  name?: unknown;
+  description?: string;
 }
 
-export interface UrunInput {
+export interface ProductInput {
   sku?: unknown;
-  ad?: unknown;
-  kategori_id?: unknown;
-  kritik_esik?: unknown;
+  name?: unknown;
+  category_id?: unknown;
+  critical_threshold?: unknown;
 }
 
-export interface HareketInput {
-  urun_id?: unknown;
-  hareket_tipi?: unknown;
-  miktar?: unknown;
-  aciklama?: unknown;
+export interface MovementInput {
+  product_id?: unknown;
+  movement_type?: unknown;
+  quantity?: unknown;
+  description?: unknown;
 }
 
 // Sorgu (query string) filtreleri
-export interface HareketFiltresi {
-  urun_id?: unknown;
-  hareket_tipi?: unknown;
+export interface MovementFilter {
+  product_id?: unknown;
+  movement_type?: unknown;
 }
 
-export interface StokDurumuFiltresi {
-  kategori_id?: unknown;
-  durum?: unknown;
-  sadece_aktif?: unknown;
-  arama?: unknown;
+export interface StockStatusFilter {
+  category_id?: unknown;
+  status?: unknown;
+  active_only?: unknown;
+  search?: unknown;
 }
 
-// v_stok_durumu VIEW satırı
-export interface StokDurumuRow {
-  urun_id: number;
+// v_stock_status VIEW satırı
+export interface StockStatusRow {
+  product_id: number;
   sku: string;
-  urun_adi: string;
-  kategori_id: number;
-  kategori_adi: string;
-  kritik_esik: number;
-  aktif: boolean;
-  toplam_giris: number;
-  toplam_cikis: number;
-  mevcut_stok: number;
-  stok_durumu: StokDurumu;
+  product_name: string;
+  category_id: number;
+  category_name: string;
+  critical_threshold: number;
+  is_active: boolean;
+  total_in: number;
+  total_out: number;
+  current_stock: number;
+  stock_status: StockStatus;
 }
 
 export interface SequelizeLikeError {

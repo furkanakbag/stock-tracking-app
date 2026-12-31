@@ -5,18 +5,18 @@
         <v-card-text class="d-flex align-center justify-space-between">
           <div>
             <div class="text-caption text-medium-emphasis">Listelenen Ürün</div>
-            <div class="text-h4 font-weight-bold">{{ satirlar.length }}</div>
+            <div class="text-h4 font-weight-bold">{{ rows.length }}</div>
           </div>
           <v-icon icon="mdi-package-variant" size="36" color="primary" />
         </v-card-text>
       </v-card>
     </v-col>
     <v-col cols="12" sm="4">
-      <v-card variant="elevated" :color="kritikSayisi > 0 ? 'red-lighten-5' : undefined">
+      <v-card variant="elevated" :color="criticalCount > 0 ? 'red-lighten-5' : undefined">
         <v-card-text class="d-flex align-center justify-space-between">
           <div>
             <div class="text-caption text-medium-emphasis">Kritik Seviyedeki Ürün</div>
-            <div class="text-h4 font-weight-bold text-error">{{ kritikSayisi }}</div>
+            <div class="text-h4 font-weight-bold text-error">{{ criticalCount }}</div>
           </div>
           <v-icon icon="mdi-alert-circle" size="36" color="error" />
         </v-card-text>
@@ -27,7 +27,7 @@
         <v-card-text class="d-flex align-center justify-space-between">
           <div>
             <div class="text-caption text-medium-emphasis">Toplam Net Stok</div>
-            <div class="text-h4 font-weight-bold text-success">{{ toplamNetStok }}</div>
+            <div class="text-h4 font-weight-bold text-success">{{ totalNetStock }}</div>
           </div>
           <v-icon icon="mdi-counter" size="36" color="success" />
         </v-card-text>
@@ -38,15 +38,15 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { type StokDurumuRow } from '../types';
+import { type StockStatusRow } from '../types';
 
-const props = defineProps<{ satirlar: StokDurumuRow[] }>();
+const props = defineProps<{ rows: StockStatusRow[] }>();
 
-const kritikSayisi = computed(
-  () => props.satirlar.filter((s) => s.stok_durumu === 'KRITIK').length
+const criticalCount = computed(
+  () => props.rows.filter((r) => r.stock_status === 'CRITICAL').length
 );
 
-const toplamNetStok = computed(() =>
-  props.satirlar.reduce((acc, s) => acc + s.mevcut_stok, 0)
+const totalNetStock = computed(() =>
+  props.rows.reduce((acc, r) => acc + r.current_stock, 0)
 );
 </script>

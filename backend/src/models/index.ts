@@ -1,27 +1,27 @@
-import { Kategori } from './Kategori';
-import { Urun } from './Urun';
-import { StokHareketi } from './StokHareketi';
+import { Category } from './Category';
+import { Product } from './Product';
+import { StockMovement } from './StockMovement';
 
-Kategori.hasMany(Urun, {
-  foreignKey: 'kategori_id',
-  as: 'urunler',
+Category.hasMany(Product, {
+  foreignKey: 'category_id',
+  as: 'products',
   onDelete: 'RESTRICT',
 });
 
-Urun.belongsTo(Kategori, {
-  foreignKey: 'kategori_id',
-  as: 'kategori',
+Product.belongsTo(Category, {
+  foreignKey: 'category_id',
+  as: 'category',
 });
 
-Urun.hasMany(StokHareketi, {
-  foreignKey: 'urun_id',
-  as: 'hareketler',
+Product.hasMany(StockMovement, {
+  foreignKey: 'product_id',
+  as: 'movements',
   onDelete: 'RESTRICT',
 });
 
-StokHareketi.belongsTo(Urun, {
-  foreignKey: 'urun_id',
-  as: 'urun',
+StockMovement.belongsTo(Product, {
+  foreignKey: 'product_id',
+  as: 'product',
 });
 
-export { Kategori, Urun, StokHareketi };
+export { Category, Product, StockMovement };

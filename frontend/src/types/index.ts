@@ -1,4 +1,4 @@
-export type * from './kategori';
-export type * from './urun';
-export type * from './hareket';
-export type * from './stok';
+export type * from './category';
+export type * from './product';
+export type * from './movement';
+export type * from './stock';

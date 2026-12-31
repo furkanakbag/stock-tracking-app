@@ -1,60 +1,60 @@
 <template>
   <div>
     <div class="d-flex align-center justify-space-between mb-4 flex-wrap ga-2">
-      <v-btn variant="text" prepend-icon="mdi-arrow-left" to="/stok-durumu">
+      <v-btn variant="text" prepend-icon="mdi-arrow-left" to="/stock-status">
         Stok Durumuna Dön
       </v-btn>
       <v-btn
-        v-if="detay?.urun.aktif"
+        v-if="detail?.product.is_active"
         color="primary"
         prepend-icon="mdi-swap-horizontal"
-        :to="`/hareketler?urun_id=${detay.urun.id}`"
+        :to="`/movements?product_id=${detail.product.id}`"
       >
         Bu Ürün İçin Hareket Ekle
       </v-btn>
     </div>
 
-    <v-progress-linear v-if="yukleniyor" indeterminate color="primary" class="mb-4" />
-    <v-alert v-if="hata" type="error" variant="tonal" class="mb-4">{{ hata }}</v-alert>
+    <v-progress-linear v-if="isLoading" indeterminate color="primary" class="mb-4" />
+    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4">{{ errorMessage }}</v-alert>
 
-    <template v-if="detay">
+    <template v-if="detail">
       <!-- Ürün Temel Bilgileri -->
       <v-card class="mb-4">
         <v-card-text class="d-flex align-center justify-space-between flex-wrap ga-4">
           <div>
             <div class="text-overline text-medium-emphasis">
-              {{ detay.urun.kategori?.ad }} • SKU: {{ detay.urun.sku }}
+              {{ detail.product.category?.name }} • SKU: {{ detail.product.sku }}
             </div>
-            <h1 class="text-h5 font-weight-bold">{{ detay.urun.ad }}</h1>
+            <h1 class="text-h5 font-weight-bold">{{ detail.product.name }}</h1>
             <div class="text-body-2 text-medium-emphasis mt-1">
-              Kritik Stok Eşiği: <strong>{{ detay.urun.kritik_esik }}</strong> adet
+              Kritik Stok Eşiği: <strong>{{ detail.product.critical_threshold }}</strong> adet
             </div>
           </div>
 
           <div class="d-flex ga-2 align-center">
-            <v-chip :color="detay.urun.aktif ? 'success' : 'grey'" variant="tonal">
-              {{ detay.urun.aktif ? 'Aktif Ürün' : 'Pasif Ürün' }}
+            <v-chip :color="detail.product.is_active ? 'success' : 'grey'" variant="tonal">
+              {{ detail.product.is_active ? 'Aktif Ürün' : 'Pasif Ürün' }}
             </v-chip>
             <v-chip
-              v-if="detay.ozet"
-              :color="detay.ozet.stok_durumu === 'KRITIK' ? 'error' : 'success'"
+              v-if="detail.summary"
+              :color="detail.summary.stock_status === 'CRITICAL' ? 'error' : 'success'"
               variant="flat"
               size="large"
             >
-              {{ detay.ozet.stok_durumu }}
+              {{ STOCK_STATUS_LABELS[detail.summary.stock_status] }}
             </v-chip>
           </div>
         </v-card-text>
       </v-card>
 
       <!-- Anlık VIEW Özeti -->
-      <v-row v-if="detay.ozet" class="mb-4">
+      <v-row v-if="detail.summary" class="mb-4">
         <v-col cols="12" sm="4">
           <v-card>
             <v-card-text>
               <div class="text-caption text-medium-emphasis">Toplam Giriş</div>
               <div class="text-h4 font-weight-bold text-success">
-                +{{ detay.ozet.toplam_giris }}
+                +{{ detail.summary.total_in }}
               </div>
             </v-card-text>
           </v-card>
@@ -64,20 +64,20 @@
             <v-card-text>
               <div class="text-caption text-medium-emphasis">Toplam Çıkış</div>
               <div class="text-h4 font-weight-bold text-error">
-                -{{ detay.ozet.toplam_cikis }}
+                -{{ detail.summary.total_out }}
               </div>
             </v-card-text>
           </v-card>
         </v-col>
         <v-col cols="12" sm="4">
-          <v-card :color="detay.ozet.stok_durumu === 'KRITIK' ? 'red-lighten-5' : undefined">
+          <v-card :color="detail.summary.stock_status === 'CRITICAL' ? 'red-lighten-5' : undefined">
             <v-card-text>
               <div class="text-caption text-medium-emphasis">Mevcut Net Stok</div>
               <div
                 class="text-h4 font-weight-bold"
-                :class="detay.ozet.stok_durumu === 'KRITIK' ? 'text-error' : 'text-primary'"
+                :class="detail.summary.stock_status === 'CRITICAL' ? 'text-error' : 'text-primary'"
               >
-                {{ detay.ozet.mevcut_stok }}
+                {{ detail.summary.current_stock }}
               </div>
             </v-card-text>
           </v-card>
@@ -89,21 +89,21 @@
         <v-card-title>Kronolojik Hareket Geçmişi</v-card-title>
         <v-data-table
           :headers="headers"
-          :items="detay.hareketler"
+          :items="detail.movements"
           no-data-text="Bu ürün için henüz giriş veya çıkış hareketi yapılmamış."
         >
           <template #item.created_at="{ item }">
-            {{ tarihFormatla(item.created_at) }}
+            {{ formatDate(item.created_at) }}
           </template>
-          <template #item.hareket_tipi="{ item }">
-            <HareketTipiChip :tip="item.hareket_tipi" />
+          <template #item.movement_type="{ item }">
+            <MovementTypeChip :type="item.movement_type" />
           </template>
-          <template #item.miktar="{ item }">
+          <template #item.quantity="{ item }">
             <span
               class="font-weight-bold"
-              :class="item.hareket_tipi === 'GIRIS' ? 'text-success' : 'text-error'"
+              :class="item.movement_type === 'IN' ? 'text-success' : 'text-error'"
             >
-              {{ item.hareket_tipi === 'GIRIS' ? '+' : '-' }}{{ item.miktar }}
+              {{ item.movement_type === 'IN' ? '+' : '-' }}{{ item.quantity }}
             </span>
           </template>
         </v-data-table>
@@ -115,28 +115,28 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import HareketTipiChip from '../components/HareketTipiChip.vue';
+import MovementTypeChip from '../components/MovementTypeChip.vue';
 import { useAsyncAction } from '../composables/useAsyncAction';
-import * as urunService from '../services/urunService';
-import { type UrunDetayResponse } from '../types';
-import { tarihFormatla } from '../utils/format';
+import * as productService from '../services/productService';
+import { type ProductDetailResponse } from '../types';
+import { formatDate, STOCK_STATUS_LABELS } from '../utils/format';
 
 const route = useRoute();
-const { yukleniyor, hata, calistir } = useAsyncAction();
-const detay = ref<UrunDetayResponse | null>(null);
+const { isLoading, errorMessage, run } = useAsyncAction();
+const detail = ref<ProductDetailResponse | null>(null);
 
 const headers = [
   { title: 'Tarih / Saat', key: 'created_at' },
-  { title: 'Hareket Tipi', key: 'hareket_tipi' },
-  { title: 'Miktar', key: 'miktar', align: 'end' as const },
-  { title: 'Açıklama', key: 'aciklama' },
+  { title: 'Hareket Tipi', key: 'movement_type' },
+  { title: 'Miktar', key: 'quantity', align: 'end' as const },
+  { title: 'Açıklama', key: 'description' },
 ];
 
-async function detayGetir() {
-  await calistir(async () => {
-    detay.value = await urunService.urunDetayGetir(route.params.id ?? '');
+async function loadDetail() {
+  await run(async () => {
+    detail.value = await productService.fetchProductDetail(route.params.id ?? '');
   });
 }
 
-onMounted(detayGetir);
+onMounted(loadDetail);
 </script>

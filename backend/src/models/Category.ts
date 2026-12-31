@@ -1,35 +1,35 @@
 import { DataTypes, Model, Optional } from 'sequelize';
 import { sequelize } from '../config/database';
 
-interface KategoriAttributes {
+interface CategoryAttributes {
   id: number;
-  ad: string;
-  aciklama: string | null;
+  name: string;
+  description: string | null;
   created_at?: Date;
   updated_at?: Date;
 }
 
-type KategoriCreationAttributes = Optional<KategoriAttributes, 'id' | 'aciklama'>;
+type CategoryCreationAttributes = Optional<CategoryAttributes, 'id' | 'description'>;
 
-export class Kategori
-  extends Model<KategoriAttributes, KategoriCreationAttributes>
-  implements KategoriAttributes
+export class Category
+  extends Model<CategoryAttributes, CategoryCreationAttributes>
+  implements CategoryAttributes
 {
   declare id: number;
-  declare ad: string;
-  declare aciklama: string | null;
+  declare name: string;
+  declare description: string | null;
   declare readonly created_at: Date;
   declare readonly updated_at: Date;
 }
 
-Kategori.init(
+Category.init(
   {
     id: {
       type: DataTypes.INTEGER,
       autoIncrement: true,
       primaryKey: true,
     },
-    ad: {
+    name: {
       type: DataTypes.STRING(100),
       allowNull: false,
       unique: true,
@@ -37,14 +37,14 @@ Kategori.init(
         notEmpty: { msg: 'Kategori adı boş olamaz.' },
       },
     },
-    aciklama: {
+    description: {
       type: DataTypes.TEXT,
       allowNull: true,
     },
   },
   {
     sequelize,
-    tableName: 't_kategoriler',
+    tableName: 't_categories',
     underscored: true,
     timestamps: true,
   }

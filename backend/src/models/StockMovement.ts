@@ -1,73 +1,73 @@
 import { DataTypes, Model, Optional } from 'sequelize';
 import { sequelize } from '../config/database';
-import type { HareketTipi } from '../types';
+import type { MovementType } from '../types';
 
-export type { HareketTipi };
+export type { MovementType };
 
-interface StokHareketiAttributes {
+interface StockMovementAttributes {
   id: number;
-  urun_id: number;
-  hareket_tipi: HareketTipi;
-  miktar: number;
-  aciklama: string | null;
+  product_id: number;
+  movement_type: MovementType;
+  quantity: number;
+  description: string | null;
   created_at?: Date;
 }
 
-type StokHareketiCreationAttributes = Optional<StokHareketiAttributes, 'id' | 'aciklama'>;
+type StockMovementCreationAttributes = Optional<StockMovementAttributes, 'id' | 'description'>;
 
-export class StokHareketi
-  extends Model<StokHareketiAttributes, StokHareketiCreationAttributes>
-  implements StokHareketiAttributes
+export class StockMovement
+  extends Model<StockMovementAttributes, StockMovementCreationAttributes>
+  implements StockMovementAttributes
 {
   declare id: number;
-  declare urun_id: number;
-  declare hareket_tipi: HareketTipi;
-  declare miktar: number;
-  declare aciklama: string | null;
+  declare product_id: number;
+  declare movement_type: MovementType;
+  declare quantity: number;
+  declare description: string | null;
   declare readonly created_at: Date;
 }
-StokHareketi.init(
+StockMovement.init(
   {
     id: {
       type: DataTypes.INTEGER,
       autoIncrement: true,
       primaryKey: true,
     },
-    urun_id: {
+    product_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
       references: {
-        model: 't_urunler',
+        model: 't_products',
         key: 'id',
       },
       onDelete: 'RESTRICT',
       onUpdate: 'CASCADE',
     },
-    hareket_tipi: {
-      type: DataTypes.ENUM('GIRIS', 'CIKIS'),
+    movement_type: {
+      type: DataTypes.ENUM('IN', 'OUT'),
       allowNull: false,
       validate: {
         isIn: {
-          args: [['GIRIS', 'CIKIS']],
-          msg: 'Hareket tipi GIRIS veya CIKIS olmalıdır.',
+          args: [['IN', 'OUT']],
+          msg: 'Hareket tipi Giriş veya Çıkış olmalıdır.',
         },
       },
     },
-    miktar: {
+    quantity: {
       type: DataTypes.INTEGER,
       allowNull: false,
       validate: {
         min: { args: [1], msg: 'Miktar pozitif bir tam sayı olmalıdır.' },
       },
     },
-    aciklama: {
+    description: {
       type: DataTypes.TEXT,
       allowNull: true,
     },
   },
   {
     sequelize,
-    tableName: 't_stok_hareketleri',
+    tableName: 't_stock_movements',
     underscored: true,
     timestamps: true,
     createdAt: 'created_at',

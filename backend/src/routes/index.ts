@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import kategoriRoutes from './kategoriRoutes';
-import urunRoutes from './urunRoutes';
-import hareketRoutes from './hareketRoutes';
-import stokDurumuRoutes from './stokDurumuRoutes';
+import categoryRoutes from './categoryRoutes';
+import productRoutes from './productRoutes';
+import movementRoutes from './movementRoutes';
+import stockStatusRoutes from './stockStatusRoutes';
 
 const router = Router();
 
@@ -10,9 +10,9 @@ router.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
 
-router.use('/kategoriler', kategoriRoutes);
-router.use('/urunler', urunRoutes);
-router.use('/hareketler', hareketRoutes);
-router.use('/stok-durumu', stokDurumuRoutes);
+router.use('/categories', categoryRoutes);
+router.use('/products', productRoutes);
+router.use('/movements', movementRoutes);
+router.use('/stock-status', stockStatusRoutes);
 
 export default router;

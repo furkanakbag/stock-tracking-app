@@ -1,34 +1,34 @@
 import { DataTypes, Model, Optional } from 'sequelize';
 import { sequelize } from '../config/database';
 
-interface UrunAttributes {
+interface ProductAttributes {
   id: number;
   sku: string;
-  ad: string;
-  kategori_id: number;
-  kritik_esik: number;
-  aktif: boolean;
+  name: string;
+  category_id: number;
+  critical_threshold: number;
+  is_active: boolean;
   created_at?: Date;
   updated_at?: Date;
 }
 
-type UrunCreationAttributes = Optional<UrunAttributes, 'id' | 'kritik_esik' | 'aktif'>;
+type ProductCreationAttributes = Optional<ProductAttributes, 'id' | 'critical_threshold' | 'is_active'>;
 
-export class Urun
-  extends Model<UrunAttributes, UrunCreationAttributes>
-  implements UrunAttributes
+export class Product
+  extends Model<ProductAttributes, ProductCreationAttributes>
+  implements ProductAttributes
 {
   declare id: number;
   declare sku: string;
-  declare ad: string;
-  declare kategori_id: number;
-  declare kritik_esik: number;
-  declare aktif: boolean;
+  declare name: string;
+  declare category_id: number;
+  declare critical_threshold: number;
+  declare is_active: boolean;
   declare readonly created_at: Date;
   declare readonly updated_at: Date;
 }
 
-Urun.init(
+Product.init(
   {
     id: {
       type: DataTypes.INTEGER,
@@ -43,24 +43,24 @@ Urun.init(
         notEmpty: { msg: 'SKU kodu boş olamaz.' },
       },
     },
-    ad: {
+    name: {
       type: DataTypes.STRING(150),
       allowNull: false,
       validate: {
         notEmpty: { msg: 'Ürün adı boş olamaz.' },
       },
     },
-    kategori_id: {
+    category_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
       references: {
-        model: 't_kategoriler',
+        model: 't_categories',
         key: 'id',
       },
       onDelete: 'RESTRICT',
       onUpdate: 'CASCADE',
     },
-    kritik_esik: {
+    critical_threshold: {
       type: DataTypes.INTEGER,
       allowNull: false,
       defaultValue: 5,
@@ -68,7 +68,7 @@ Urun.init(
         min: { args: [0], msg: 'Kritik stok eşiği 0 veya daha büyük olmalıdır.' },
       },
     },
-    aktif: {
+    is_active: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: true,
@@ -76,7 +76,7 @@ Urun.init(
   },
   {
     sequelize,
-    tableName: 't_urunler',
+    tableName: 't_products',
     underscored: true,
     timestamps: true,
   }

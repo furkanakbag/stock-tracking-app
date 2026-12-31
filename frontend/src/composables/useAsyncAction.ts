@@ -3,28 +3,28 @@ import { getErrorMessage } from '../services/api';
 
 // Yükleniyor durumu ve hata mesajı yönetimiyle asenkron işlem çalıştırır
 export function useAsyncAction() {
-  const yukleniyor = ref(false);
-  const hata = ref('');
+  const isLoading = ref(false);
+  const errorMessage = ref('');
 
-  async function calistir(
-    islem: () => Promise<void>,
-    hataYakalayici?: (mesaj: string) => void
+  async function run(
+    action: () => Promise<void>,
+    onError?: (message: string) => void
   ): Promise<void> {
-    yukleniyor.value = true;
-    hata.value = '';
+    isLoading.value = true;
+    errorMessage.value = '';
     try {
-      await islem();
+      await action();
     } catch (err) {
-      const mesaj = getErrorMessage(err);
-      if (hataYakalayici) {
-        hataYakalayici(mesaj);
+      const message = getErrorMessage(err);
+      if (onError) {
+        onError(message);
       } else {
-        hata.value = mesaj;
+        errorMessage.value = message;
       }
     } finally {
-      yukleniyor.value = false;
+      isLoading.value = false;
     }
   }
 
-  return { yukleniyor, hata, calistir };
+  return { isLoading, errorMessage, run };
 }

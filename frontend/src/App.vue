@@ -7,13 +7,13 @@
       </v-app-bar-title>
 
       <template #append>
-        <v-btn to="/stok-durumu" variant="text" prepend-icon="mdi-chart-box-outline">
+        <v-btn to="/stock-status" variant="text" prepend-icon="mdi-chart-box-outline">
           Stok Durumu
         </v-btn>
-        <v-btn to="/urunler" variant="text" prepend-icon="mdi-package-variant-closed">
+        <v-btn to="/products" variant="text" prepend-icon="mdi-package-variant-closed">
           Ürünler &amp; Kategoriler
         </v-btn>
-        <v-btn to="/hareketler" variant="text" prepend-icon="mdi-swap-horizontal-bold">
+        <v-btn to="/movements" variant="text" prepend-icon="mdi-swap-horizontal-bold">
           Stok Hareketleri
         </v-btn>
       </template>

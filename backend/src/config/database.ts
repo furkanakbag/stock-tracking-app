@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 export const sequelize = new Sequelize(
-  process.env.DB_NAME || 'stok_takip_db',
+  process.env.DB_NAME || 'stock_tracking_db',
   process.env.DB_USER || 'postgres',
   process.env.DB_PASS || '',
   {
@@ -17,7 +17,7 @@ export const sequelize = new Sequelize(
 
 export async function initDatabase(): Promise<void> {
   await sequelize.authenticate();
-  console.log('PostgreSQL bağlantısı başarılı.');
+  console.log('PostgreSQL connection established.');
 
   // Tabloları oluştur (mevcut tabloları korur)
   await sequelize.sync();
@@ -27,50 +27,50 @@ export async function initDatabase(): Promise<void> {
     DO $$
     BEGIN
       IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint WHERE conname = 'chk_t_stok_hareketleri_miktar_pozitif'
+        SELECT 1 FROM pg_constraint WHERE conname = 'chk_t_stock_movements_quantity_positive'
       ) THEN
-        ALTER TABLE t_stok_hareketleri
-        ADD CONSTRAINT chk_t_stok_hareketleri_miktar_pozitif CHECK (miktar > 0);
+        ALTER TABLE t_stock_movements
+        ADD CONSTRAINT chk_t_stock_movements_quantity_positive CHECK (quantity > 0);
       END IF;
 
       IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint WHERE conname = 'chk_t_urunler_kritik_esik_sifir_ve_ustu'
+        SELECT 1 FROM pg_constraint WHERE conname = 'chk_t_products_critical_threshold_non_negative'
       ) THEN
-        ALTER TABLE t_urunler
-        ADD CONSTRAINT chk_t_urunler_kritik_esik_sifir_ve_ustu CHECK (kritik_esik >= 0);
+        ALTER TABLE t_products
+        ADD CONSTRAINT chk_t_products_critical_threshold_non_negative CHECK (critical_threshold >= 0);
       END IF;
     END $$;
   `);
 
-  // v_stok_durumu VIEW'ini oluştur / güncelle
+  // v_stock_status VIEW'ini oluştur / güncelle
   await sequelize.query(`
-    CREATE OR REPLACE VIEW v_stok_durumu AS
+    CREATE OR REPLACE VIEW v_stock_status AS
     SELECT
-      u.id AS urun_id,
-      u.sku,
-      u.ad AS urun_adi,
-      u.kategori_id,
-      k.ad AS kategori_adi,
-      u.kritik_esik,
-      u.aktif,
-      COALESCE(SUM(CASE WHEN sh.hareket_tipi = 'GIRIS' THEN sh.miktar ELSE 0 END), 0)::INTEGER AS toplam_giris,
-      COALESCE(SUM(CASE WHEN sh.hareket_tipi = 'CIKIS' THEN sh.miktar ELSE 0 END), 0)::INTEGER AS toplam_cikis,
+      p.id AS product_id,
+      p.sku,
+      p.name AS product_name,
+      p.category_id,
+      c.name AS category_name,
+      p.critical_threshold,
+      p.is_active,
+      COALESCE(SUM(CASE WHEN sm.movement_type = 'IN' THEN sm.quantity ELSE 0 END), 0)::INTEGER AS total_in,
+      COALESCE(SUM(CASE WHEN sm.movement_type = 'OUT' THEN sm.quantity ELSE 0 END), 0)::INTEGER AS total_out,
       (
-        COALESCE(SUM(CASE WHEN sh.hareket_tipi = 'GIRIS' THEN sh.miktar ELSE 0 END), 0) -
-        COALESCE(SUM(CASE WHEN sh.hareket_tipi = 'CIKIS' THEN sh.miktar ELSE 0 END), 0)
-      )::INTEGER AS mevcut_stok,
+        COALESCE(SUM(CASE WHEN sm.movement_type = 'IN' THEN sm.quantity ELSE 0 END), 0) -
+        COALESCE(SUM(CASE WHEN sm.movement_type = 'OUT' THEN sm.quantity ELSE 0 END), 0)
+      )::INTEGER AS current_stock,
       CASE
         WHEN (
-          COALESCE(SUM(CASE WHEN sh.hareket_tipi = 'GIRIS' THEN sh.miktar ELSE 0 END), 0) -
-          COALESCE(SUM(CASE WHEN sh.hareket_tipi = 'CIKIS' THEN sh.miktar ELSE 0 END), 0)
-        ) <= u.kritik_esik THEN 'KRITIK'
+          COALESCE(SUM(CASE WHEN sm.movement_type = 'IN' THEN sm.quantity ELSE 0 END), 0) -
+          COALESCE(SUM(CASE WHEN sm.movement_type = 'OUT' THEN sm.quantity ELSE 0 END), 0)
+        ) <= p.critical_threshold THEN 'CRITICAL'
         ELSE 'NORMAL'
-      END AS stok_durumu
-    FROM t_urunler u
-    INNER JOIN t_kategoriler k ON k.id = u.kategori_id
-    LEFT JOIN t_stok_hareketleri sh ON sh.urun_id = u.id
-    GROUP BY u.id, u.sku, u.ad, u.kategori_id, k.ad, u.kritik_esik, u.aktif;
+      END AS stock_status
+    FROM t_products p
+    INNER JOIN t_categories c ON c.id = p.category_id
+    LEFT JOIN t_stock_movements sm ON sm.product_id = p.id
+    GROUP BY p.id, p.sku, p.name, p.category_id, c.name, p.critical_threshold, p.is_active;
   `);
 
-  console.log('Tablolar, kısıtlar ve v_stok_durumu VIEW hazır.');
+  console.log('Tables, constraints and the v_stock_status VIEW are ready.');
 }
