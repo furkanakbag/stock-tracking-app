@@ -5,13 +5,7 @@ import {
   ValidationError,
 } from 'sequelize';
 import { HttpError } from '../utils/HttpError';
-
-interface SequelizeLikeError {
-  name?: string;
-  parent?: { code?: string };
-  original?: { code?: string };
-  errors?: Array<{ path?: string; message?: string }>;
-}
+import type { SequelizeLikeError } from '../types';
 
 export function errorHandler(
   err: unknown,

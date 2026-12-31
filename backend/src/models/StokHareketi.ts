@@ -1,7 +1,8 @@
 import { DataTypes, Model, Optional } from 'sequelize';
 import { sequelize } from '../config/database';
+import type { HareketTipi } from '../types';
 
-export type HareketTipi = 'GIRIS' | 'CIKIS';
+export type { HareketTipi };
 
 interface StokHareketiAttributes {
   id: number;
