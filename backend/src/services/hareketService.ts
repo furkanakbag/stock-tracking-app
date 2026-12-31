@@ -69,7 +69,7 @@ export async function hareketOlustur(input: HareketInput) {
             COALESCE(SUM(CASE WHEN hareket_tipi = 'GIRIS' THEN miktar ELSE 0 END), 0) -
             COALESCE(SUM(CASE WHEN hareket_tipi = 'CIKIS' THEN miktar ELSE 0 END), 0)
           )::INTEGER AS mevcut_stok
-         FROM stok_hareketleri
+         FROM t_stok_hareketleri
          WHERE urun_id = :urunId`,
         {
           replacements: { urunId },

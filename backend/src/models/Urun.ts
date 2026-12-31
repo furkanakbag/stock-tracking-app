@@ -54,7 +54,7 @@ Urun.init(
       type: DataTypes.INTEGER,
       allowNull: false,
       references: {
-        model: 'kategoriler',
+        model: 't_kategoriler',
         key: 'id',
       },
       onDelete: 'RESTRICT',
@@ -76,7 +76,7 @@ Urun.init(
   },
   {
     sequelize,
-    tableName: 'urunler',
+    tableName: 't_urunler',
     underscored: true,
     timestamps: true,
   }

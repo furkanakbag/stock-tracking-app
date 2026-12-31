@@ -44,7 +44,7 @@ Kategori.init(
   },
   {
     sequelize,
-    tableName: 'kategoriler',
+    tableName: 't_kategoriler',
     underscored: true,
     timestamps: true,
   }

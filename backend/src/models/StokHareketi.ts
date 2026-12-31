@@ -37,7 +37,7 @@ StokHareketi.init(
       type: DataTypes.INTEGER,
       allowNull: false,
       references: {
-        model: 'urunler',
+        model: 't_urunler',
         key: 'id',
       },
       onDelete: 'RESTRICT',
@@ -67,7 +67,7 @@ StokHareketi.init(
   },
   {
     sequelize,
-    tableName: 'stok_hareketleri',
+    tableName: 't_stok_hareketleri',
     underscored: true,
     timestamps: true,
     createdAt: 'created_at',

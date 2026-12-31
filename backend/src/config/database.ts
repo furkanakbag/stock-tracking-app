@@ -27,17 +27,17 @@ export async function initDatabase(): Promise<void> {
     DO $$
     BEGIN
       IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint WHERE conname = 'chk_stok_hareketleri_miktar_pozitif'
+        SELECT 1 FROM pg_constraint WHERE conname = 'chk_t_stok_hareketleri_miktar_pozitif'
       ) THEN
-        ALTER TABLE stok_hareketleri
-        ADD CONSTRAINT chk_stok_hareketleri_miktar_pozitif CHECK (miktar > 0);
+        ALTER TABLE t_stok_hareketleri
+        ADD CONSTRAINT chk_t_stok_hareketleri_miktar_pozitif CHECK (miktar > 0);
       END IF;
 
       IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint WHERE conname = 'chk_urunler_kritik_esik_sifir_ve_ustu'
+        SELECT 1 FROM pg_constraint WHERE conname = 'chk_t_urunler_kritik_esik_sifir_ve_ustu'
       ) THEN
-        ALTER TABLE urunler
-        ADD CONSTRAINT chk_urunler_kritik_esik_sifir_ve_ustu CHECK (kritik_esik >= 0);
+        ALTER TABLE t_urunler
+        ADD CONSTRAINT chk_t_urunler_kritik_esik_sifir_ve_ustu CHECK (kritik_esik >= 0);
       END IF;
     END $$;
   `);
@@ -66,9 +66,9 @@ export async function initDatabase(): Promise<void> {
         ) <= u.kritik_esik THEN 'KRITIK'
         ELSE 'NORMAL'
       END AS stok_durumu
-    FROM urunler u
-    INNER JOIN kategoriler k ON k.id = u.kategori_id
-    LEFT JOIN stok_hareketleri sh ON sh.urun_id = u.id
+    FROM t_urunler u
+    INNER JOIN t_kategoriler k ON k.id = u.kategori_id
+    LEFT JOIN t_stok_hareketleri sh ON sh.urun_id = u.id
     GROUP BY u.id, u.sku, u.ad, u.kategori_id, k.ad, u.kritik_esik, u.aktif;
   `);
 
